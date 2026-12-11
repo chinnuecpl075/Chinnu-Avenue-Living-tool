@@ -110,7 +110,7 @@ th,td{border-bottom-color:#1c1c1c}
   <input id="pin2" class="hide" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Confirm PIN">
   <div id="lockErr" class="err"></div>
   <button id="lockBtn" class="p" style="width:100%">Unlock</button>
-  <div class="st" style="margin-top:14px"><a href="#" id="forgot">Forgot / reset PIN</a></div>
+  <div class="st hide" style="margin-top:14px"><a href="#" id="forgot">Forgot / reset PIN</a></div>
 </div>
 
 <div id="app" class="hide">
@@ -219,13 +219,13 @@ const PK='cctvtool:pin-r2';
 const sget=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const sset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 async function hash(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cctv:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return btoa('cctv:'+p)}}
-let stored=sget(PK),setup=!stored;
+const FIXED='4a9b7fb6e7ae87242e688ced583d7af5a488b050122d85d75ff998611d46b5bf',OK=[FIXED,btoa('cctv:1507')];let stored=FIXED,setup=false;
 function lockUI(){$('pin').value='';$('pin2').value='';$('lockErr').textContent='';$('pin2').classList.toggle('hide',!setup);
  $('lockMsg').textContent=setup?'Create a 4–6 digit PIN':'Enter your PIN';$('lockBtn').textContent=setup?'Set PIN & unlock':'Unlock'}
 async function submitPin(){const p=$('pin').value.trim();
  if(!/^\d{4,6}$/.test(p)){$('lockErr').textContent='PIN must be 4–6 digits.';return}
  if(setup){if(p!==$('pin2').value.trim()){$('lockErr').textContent='PINs do not match.';return}stored=await hash(p);sset(PK,stored);setup=false;openApp()}
- else if(await hash(p)===stored)openApp();else{$('lockErr').textContent='Wrong PIN.';$('pin').value=''}}
+ else if(OK.includes(await hash(p)))openApp();else{$('lockErr').textContent='Wrong PIN.';$('pin').value=''}}
 $('lockBtn').onclick=submitPin;
 [$('pin'),$('pin2')].forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submitPin()}));
 $('forgot').onclick=e=>{e.preventDefault();if(confirm('Reset PIN?')){try{localStorage.removeItem(PK)}catch(x){}stored=null;setup=true;lockUI()}};

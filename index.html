@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Avenue Living – CCTV Log Tool</title>
+<meta name="claude:search" content="A CCTV log tool for security monitoring staff. Paste a camera tag, pick Resident, Staff or Others and a note, and it builds a timestamped log line, auto-copies it and opens a pre-filled Google Form. Dark matrix-style theme, PIN lock, saved settings.">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f1f3f6;--card:#fff;--line:#d6dbe3;--text:#10151d;--muted:#5f6b7a;--acc:#10151d;--accT:#fff;--btn:#f4f6f9;--in:#f8f9fb;--rain:0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#090909;--card:#090909;--line:#262626;--text:#e8e8e8;--muted:#757575;--acc:#e8e8e8;--accT:#090909;--btn:#090909;--in:#090909;--rain:0}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#090909;--card:#090909;--line:#262626;--text:#e8e8e8;--muted:#757575;--acc:#e8e8e8;--accT:#090909;--btn:#090909;--in:#090909;--rain:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#rain{position:fixed;inset:0;width:100%;height:100%;opacity:var(--rain);pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:14px 12px 40px}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:21px;margin:0;flex:1;min-width:210px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.card>label:first-child{margin-top:0}
+input,select,textarea{width:100%;background:var(--in);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit}
+textarea{min-height:44px;resize:vertical}
+#log{min-height:62px;color:var(--muted)}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--btn);color:var(--text);border-radius:12px;padding:9px 16px}
+button.p{background:var(--acc);color:var(--accT);border-color:var(--acc);font-weight:700}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.tabs button{border-radius:12px;padding:11px}
+.tabs button.on,.chip.on{background:var(--acc);color:var(--accT);border-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{padding:7px 11px;font-size:13px;border-radius:10px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{border-bottom:1px solid var(--line);padding:4px;text-align:left;font-size:13px}
+th{color:var(--muted);font-size:11px;text-transform:uppercase}
+td input,td select{padding:6px}
+.st{color:var(--muted);font-size:13px;min-height:18px;margin-top:6px}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:0;text-transform:none;letter-spacing:0;color:var(--text)}
+.chk input{width:auto}
+.hide{display:none!important}
+.gt{font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
+.mini .full{display:none!important}
+details summary{cursor:pointer;font-weight:700}
+#lock{max-width:320px;margin:14vh auto 0;text-align:center}
+#lock input{text-align:center;letter-spacing:.4em;font-size:20px;margin-top:8px}
+.err{color:#e5484d;min-height:18px;font-size:13px;margin:6px 0}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px;z-index:10}
+.ov .card{width:100%;max-width:440px;margin:0}
+.logo{width:112px;height:112px;margin:4px auto 6px;border-radius:30px;background:#09090c;display:grid;place-items:center;box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(255,70,120,.25);animation:pop .7s cubic-bezier(.2,1.3,.4,1) both}
+.logo svg{width:88px;height:88px;overflow:visible}
+.logo .arc{stroke-dasharray:100;stroke-dashoffset:100;animation:draw 1.3s .25s ease-out forwards,glow 3.5s 1.6s ease-in-out infinite}
+.logo .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.2s 1.6s infinite}
+.logo .mouth{animation:bob 3s ease-in-out infinite}
+.greet{font-size:26px;font-weight:800;margin:10px 0 2px;background:linear-gradient(90deg,#ff2e93,#ff9f5a);-webkit-background-clip:text;background-clip:text;color:transparent;animation:rise .7s .5s ease-out both}
+.sub{animation:rise .7s .7s ease-out both;margin-bottom:12px}
+@keyframes pop{from{transform:scale(.4) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 0 rgba(255,70,120,0))}50%{filter:drop-shadow(0 0 6px rgba(255,90,120,.8))}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(2.5px)}}
+@keyframes rise{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.logo,.logo *,.greet,.sub{animation:none!important}.logo .arc{stroke-dashoffset:0}}
+.lbl{display:block;font-size:12px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+#lock{padding:22px 20px;border-color:#3b2a66;box-shadow:0 0 40px rgba(124,58,237,.25)}
+#lock .lbl{margin-bottom:10px}
+#lockBtn{background:linear-gradient(90deg,#b794f6,#7c3aed);color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;box-shadow:0 6px 20px rgba(124,58,237,.4)}
+#forgot{color:var(--muted);text-decoration:underline}
+#lock input{background:#0c0818}
+#lock{border-color:var(--line);box-shadow:none}
+#lock input{background:var(--in)}
+#lockBtn{background:var(--acc);color:var(--accT);box-shadow:none;font-weight:700}
+.greet{background:none;-webkit-text-fill-color:initial;color:var(--text);filter:none}
+.logo{box-shadow:0 0 0 1px var(--line)}
+.logo .arc{animation:draw 1.3s .25s ease-out forwards}
+/* minimalist dark */
+.card{border-radius:10px;box-shadow:none}
+button,input,select,textarea{border-radius:8px}
+button:hover{border-color:#555}
+button.p{font-weight:600}
+.tabs button,.chip{border-radius:8px}
+.chip{font-size:13px;color:#cfcfcf}
+.tabs button.on,.chip.on{color:var(--accT)}
+h1{font-size:19px;font-weight:600;letter-spacing:0}
+label,.lbl,th{letter-spacing:.06em;font-weight:500}
+th,td{border-bottom-color:#1c1c1c}
+.logo{border-radius:24px;background:#090909}
+#lock{border-radius:12px}
+#lock .lbl{letter-spacing:.12em}
+.greet{font-weight:600}
+#lockBtn{border-radius:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div id="lock" class="card">
+  <div class="logo" aria-hidden="true">
+    <svg viewBox="0 0 120 120"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b5b5b5"/><stop offset="1" stop-color="#6e6e6e"/></linearGradient></defs>
+    <path class="arc" pathLength="100" d="M20.6 68.9A40 40 0 1 1 99.4 68.9" fill="none" stroke="url(#lg)" stroke-width="8" stroke-linecap="round"/>
+    <circle class="eye" cx="50" cy="62" r="5.2" fill="#fff"/><circle class="eye" cx="70" cy="62" r="5.2" fill="#fff"/>
+    <g class="mouth"><ellipse cx="60" cy="85" rx="21" ry="9.5" fill="#fff"/><path d="M51 91L49 102L65 93Z" fill="#fff"/></g></svg>
+  </div>
+  <div class="greet">Hi, Chinnu</div>
+  <span class="lbl sub">Avenue Living · CCTV Log Tool</span>
+  <div id="lockMsg" class="st">Enter your PIN</div>
+  <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
+  <input id="pin2" class="hide" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Confirm PIN">
+  <div id="lockErr" class="err"></div>
+  <button id="lockBtn" class="p" style="width:100%">Unlock</button>
+  <div class="st" style="margin-top:14px"><a href="#" id="forgot">Forgot / reset PIN</a></div>
+</div>
+
+<div id="app" class="hide">
+<header>
+  <h1>Avenue Living – CCTV Log Tool<div class="st" style="margin:2px 0 0;font-weight:400">Logged in as Chinnu · Logs today: <b id="cnt" style="color:var(--text)">0</b> <span id="cnb"></span> <a href="#" id="cntR" style="color:var(--muted)">reset</a></div></h1>
+  <button id="bTheme">☾ Light</button>
+  <button id="bReq">Request</button>
+  <button id="bLock">Lock</button>
+</header>
+
+<div class="card">
+  <label>Camera tag(s) – paste</label>
+  <textarea id="tags" rows="1" placeholder="Paste tag, e.g. RDPWEXTFRNT000428 • Wednesday, December 9, 02:40"></textarea>
+  <div class="st" id="prop"></div>
+</div>
+
+<div class="card">
+  <div class="tabs" id="tabs"></div>
+  <div class="chips" id="chips"></div>
+</div>
+
+<div class="card">
+  <label>Time (blank = current time · Saskatchewan, UTC−06:00)</label>
+  <div class="bar" style="margin-top:0">
+    <input id="time" type="time" style="width:auto;min-width:150px">
+    <button id="bNow">Now</button>
+    <label class="chk"><input type="checkbox" id="auto" checked>Auto-copy on select</label>
+    <label class="chk"><input type="checkbox" id="autoOpen" checked>Auto-open form on select</label>
+  </div>
+  <label>Log line(s)</label>
+  <textarea id="log" readonly placeholder="WREXTBACK2000077-Waver Tree Apartments-26 Maxwell Crescent, Saskatoon, SK-Resident exited the building @ 8:28pm"></textarea>
+  <div class="bar">
+    <button id="bForm" class="p">Open Form</button>
+    <button id="bCopy">Copy</button>
+    <button id="bClear">Clear</button>
+    <button id="bMini">Mini G</button>
+  </div>
+  <div class="st" id="st"></div>
+  <details id="fp" style="margin-top:8px"><summary>Form fill preview – exactly what will be sent</summary><div id="fpb" class="tw" style="margin-top:6px"></div></details>
+</div>
+
+<div id="game" class="card hide"><div class="st gt">Mini Mario – Arrows / A D move · Space jump · Shift run · M sound</div><canvas id="gc" width="880" height="270" style="width:100%;border-radius:14px;display:block"></canvas></div>
+
+<div class="card full tw">
+  <table><thead><tr><th>#</th><th>Camera Tag</th><th>Building Name</th><th>Building Address</th><th>Activity type</th><th>Notes</th></tr></thead><tbody id="tb"></tbody></table>
+</div>
+
+<div class="card full">
+  <details id="sd">
+    <summary>Settings (set once, saved in this browser)</summary>
+    <label>Form link</label><input data-k="form">
+    <div class="two">
+      <div><label>CRO Name (fixed)</label><select data-k="cro" data-l="CROS"></select></div>
+      <div><label>Emp ID (fixed)</label><select data-k="emp" data-l="EMPS"></select></div>
+      <div><label>Staff Assigned (fixed)</label><input data-k="staff"></div>
+      <div><label>Doc (fixed)</label><select data-k="doc" data-l="DOCS"></select></div>
+      <div><label>Codes (fixed)</label><input data-k="codes"></div>
+      <div><label>Default Activity type</label><select data-k="act" data-l="ACTS"></select></div>
+    </div>
+    <label>Paste your pre-filled link here to fill the IDs automatically</label>
+    <input id="pre" placeholder="Pre-filled form link">
+    <div class="bar" style="margin-top:8px"><button id="bRead">Read IDs</button><button id="bTest">Test fill</button></div>
+    <div class="st" id="st2"></div>
+    <div class="st">In the form: three-dot menu, Get pre-filled link, fill all 10 fields, Get link. IDs are read in form order: CRO Name, Staff Assigned, Emp ID, Doc, Codes, Activity type, Building Name, Building Address, Camera Tag, Notes.</div>
+    <label>Entry ID for each form field (fix any that are in the wrong box)</label>
+    <div class="two" id="idg"></div>
+    <label>Camera directory (one per line: tag prefix, building name, address)</label>
+    <textarea data-k="dir" style="min-height:110px"></textarea>
+  </details>
+</div>
+</div>
+
+<div id="ov" class="ov hide">
+  <div class="card">
+    <label>To add any specific logs please type below :</label>
+    <input id="req" list="dlNote" placeholder="Type or pick a note">
+    <div class="bar"><button id="reqOk" class="p">Submit</button><button id="reqNo">Close</button></div>
+  </div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLScYoonvPgt49zSwoBdZDQddyvN8h-slPCFlwowLcvyFnksFwQ/viewform';
+const CROS=['Dinesh Tak','Harshitha Raj D','Keerthana Sampath','Aman Muskan','Maria Rosaline','Shalini Mahalingam M','Jeshwanth R','Venkata Gurappa','Rabica','Aaron Eby','Pranav P','Mohammed Irfan Lateef','Chitra','Bilal','Ajith','Surya','Melvin Richard','Kishan Gowda','Kiran','Others','Priya','Divya','Jiji','Raghu','Chinnu'];
+const EMPS=['8677','8647','12541','11497','12542','12539','13673','13175','13569','13436','13746','13754','13755','13773','13672','13272','14011','14013','14179','14181','14186','14187','Others','8044','13616','13335','11791','13631','Option 29'];
+const DOCS=['Activity Logs','Camera Offline','Camera Back Online','Ring Application Crashes','Others'];
+const ACTS=['Resident Movement','New Movement off site','Visitor/Staff on Site'];
+const BLDS=['Applewood Village Building A','Applewood Village Building B','Applewood Village Building F','Canada West Courts A','Canada West Courts B','Canada West Courts C','Reid Park Estates - North Building','Reid Park Estates - East Building','Reid Park Estates - West Building','Angela Dawn','Ashford Manor','Lady Smith','West Ridge','Mayfair Manor','Meredith Road Apartment','The Stanley (Granville House)','Glenmore Gardens - Tower A (2127)','Glenmore Gardens - Tower B (2105)','Glenmore Gardens - Elata Tower E','Waver Tree Apartments'];
+const ADDRS=['3805 Marlborough Dr NE, Calgary, AB T2A 5M1','7315 Yellowhead Trail, Edmonton, AB','121 Clancy Drive, Saskatoon, SK, S7M 5J9','422 Fairmont Drive, Saskatoon, SK S7M 4P1','311 Pendygrasse road, Saskatoon, SK S7M 5J7','125 Ave O South, Saskatoon, SK','510 Avenue X South, Saskatoon, SK','202 Ave V South, Saskatoon, SK','208 Ave V South, Saskatoon, SK','407 5 Ave SE , AB T1A 8C2','650 Meredith Road NE Calgary AB','510 21 Ave SW Calgary AB','2105 90 Ave SW Calgary AB','\u20602160 Paliswood Rd SW, Calgary, AB','26 Maxwell Crescent, Saskatoon, SK'];
+const CATS={
+ Resident:{act:ACTS[0],notes:["Resident entered the building", "Resident exited the building", "Resident left the building", "Resident movement inside the building", "Resident movement outside the building", "Resident using the laundry machine", "Resident seen in the laundry room", "Resident let another resident into the building", "Resident checked the mailbox", "Residents seen in the hallway", "Resident moving through the hallway", "Resident moving inside the hallway", "Resident seen in parking slot", "Resident kids were playing inside the building", "Resident kids were playing outside the building", "Resident movement inside the parking area"]},
+ Staff:{act:ACTS[2],notes:["Staff moving inside the building", "Staff exited the building", "Staff entered the building", "Staff working inside the building", "Staff working outside the building", "Staff working in the laundry room", "Staff placed mail in the mailbox", "Staff moving outside the building", "Staff movement inside the parking area", "Staff was seen inside the laundry room", "Staff movement inside the building", "Staff movement outside the building"]},
+ Others:{act:ACTS[1],notes:["Person moving outside the building", "Unknown people moving outside the building", "Delivery person on site", "Unknown person cycled off the site", "A person cycled off the site", "Unknown person walked off the site", "Unknown person movement outside the building", "A car halts in the parking area", "A car left the parking area", "A vehicle drove past the site", "Vehicle entered the parking area", "A car drove past the site", "A person passed by the site"]}};
+const ALLNOTES=["Resident entered the building", "Resident exited the building", "Resident left the building", "Resident movement inside the building", "Resident movement outside the building", "Resident using the laundry machine", "Resident seen in the laundry room", "Resident let another resident into the building", "Resident checked the mailbox", "Residents seen in the hallway", "Resident moving through the hallway", "Resident moving inside the hallway", "Resident seen in parking slot", "Resident kids were playing inside the building", "Resident kids were playing outside the building", "Resident movement inside the parking area", "Staff moving inside the building", "Staff exited the building", "Staff entered the building", "Staff working inside the building", "Staff working outside the building", "Staff working in the laundry room", "Staff placed mail in the mailbox", "Staff moving outside the building", "Staff movement inside the parking area", "Staff was seen inside the laundry room", "Person moving outside the building", "Unknown people moving outside the building", "Delivery person on site", "Unknown person cycled off the site", "A person cycled off the site", "Unknown person walked off the site", "Unknown person movement outside the building", "Car halts at the parking area", "Car left the parking area", "Vehicle drove past the site", "Vehicle entered the parking area", "Car drove past the site", "Person passed by the site", "Resident using laundry machine", "Residents kids playing inside the building", "Resident lets another resident inside the building", "Resident seen in the hallway area", "Staff movement inside the building", "Staff left the building", "Staff movement outside the building", "Staff was seen working inside the building", "Staff was seen working outside the building", "A person cycles off the site", "A person passed by the site", "A vehicle drove past the site", "A car drove past the site", "A van drove past the site", "A car halts in the parking area", "A car left the parking area", "A car enter the site", "Unknown people walk off the site", "A person movement outside the building", "A vehicle parked near the building", "Unknown people walk on the site", "Van drove past the site", "Vehicle parked near the building", "Unknown people walked on the site"];
+{const dl=document.createElement('datalist');dl.id='dlNote';ALLNOTES.forEach(x=>dl.appendChild(new Option(x)));document.body.appendChild(dl)}
+const DEF={form:FORM,cro:'Chinnu',emp:'13773',staff:'90A',doc:'Activity Logs',codes:'Code 1',act:ACTS[0],ids:'entry.288538840, entry.758514764, entry.2049282872, entry.1214780893, entry.683122914, entry.1213937880, entry.862358152, entry.1950886056, entry.2092637792, entry.1203880716',
+ dir:'APPA, Applewood Village Building A, 3805 Marlborough Dr NE, Calgary, AB T2A 5M1\nAPPB, Applewood Village Building B, 3805 Marlborough Dr NE, Calgary, AB T2A 5M1\nAPPF, Applewood Village Building F, 3805 Marlborough Dr NE, Calgary, AB T2A 5M1\nCNA, Canada West Courts A, 7315 Yellowhead Trail, Edmonton, AB\nCNB, Canada West Courts B, 7315 Yellowhead Trail, Edmonton, AB\nCNC, Canada West Courts C, 7315 Yellowhead Trail, Edmonton, AB\nRDPN, Reid Park Estates - North Building, 121 Clancy Drive, Saskatoon, SK, S7M 5J9\nRDPE, Reid Park Estates - East Building, 422 Fairmont Drive, Saskatoon, SK S7M 4P1\nRDPW, Reid Park Estates - West Building, 311 Pendygrasse road, Saskatoon, SK S7M 5J7\nANG, Angela Dawn, 125 Ave O South, Saskatoon, SK\nASH, Ashford Manor, 510 Avenue X South, Saskatoon, SK\nLDS, Lady Smith, 202 Ave V South, Saskatoon, SK\nWST, West Ridge, 208 Ave V South, Saskatoon, SK\nMYF, Mayfair Manor, 407 5 Ave SE , AB T1A 8C2\nTST, The Stanley (Granville House), 510 21 Ave SW Calgary AB\nMRD, Meredith Road Apartment, 650 Meredith Road NE Calgary AB\nGLM, Glenmore Gardens - Elata Tower E, 2160 Paliswood Rd SW, Calgary, AB\nGLMINTLBBYA, Glenmore Gardens - Tower A (2127), 2105 90 Ave SW Calgary AB\nGLMINTLBBYB, Glenmore Gardens - Tower B (2105), 2105 90 Ave SW Calgary AB\nWVR, Waver Tree Apartments, 26 Maxwell Crescent, Saskatoon, SK\nWR, Waver Tree Apartments, 26 Maxwell Crescent, Saskatoon, SK'};
+let S={...DEF};
+try{const o=JSON.parse(localStorage.getItem('cctvtool:v1')||'{}');delete o.acts;if(!o.idsRef){delete o.ids;o.idsRef=1}if(!o.dir||o.dir.split('\n').length<=4)delete o.dir;if(o.act&&!ACTS.includes(o.act))delete o.act;S={...DEF,...o}}catch(e){}
+if(!S.emp)S.emp=DEF.emp;
+const save=()=>{try{localStorage.setItem('cctvtool:v1',JSON.stringify(S))}catch(e){}};
+const say=t=>{$('st').textContent=t;const e=$('st2');if(e)e.textContent=t};
+
+/* PIN lock */
+const PK='cctvtool:pin-r2';
+const sget=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const sset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+async function hash(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cctv:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return btoa('cctv:'+p)}}
+let stored=sget(PK),setup=!stored;
+function lockUI(){$('pin').value='';$('pin2').value='';$('lockErr').textContent='';$('pin2').classList.toggle('hide',!setup);
+ $('lockMsg').textContent=setup?'Create a 4–6 digit PIN':'Enter your PIN';$('lockBtn').textContent=setup?'Set PIN & unlock':'Unlock'}
+async function submitPin(){const p=$('pin').value.trim();
+ if(!/^\d{4,6}$/.test(p)){$('lockErr').textContent='PIN must be 4–6 digits.';return}
+ if(setup){if(p!==$('pin2').value.trim()){$('lockErr').textContent='PINs do not match.';return}stored=await hash(p);sset(PK,stored);setup=false;openApp()}
+ else if(await hash(p)===stored)openApp();else{$('lockErr').textContent='Wrong PIN.';$('pin').value=''}}
+$('lockBtn').onclick=submitPin;
+[$('pin'),$('pin2')].forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submitPin()}));
+$('forgot').onclick=e=>{e.preventDefault();if(confirm('Reset PIN?')){try{localStorage.removeItem(PK)}catch(x){}stored=null;setup=true;lockUI()}};
+$('bLock').onclick=()=>{$('app').classList.add('hide');$('lock').classList.remove('hide');lockUI()};
+function openApp(){$('lock').classList.add('hide');$('app').classList.remove('hide')}
+
+/* Settings */
+document.querySelectorAll('[data-k]').forEach(el=>{
+ if(el.dataset.l){el.add(new Option('Choose',''));({CROS,EMPS,DOCS,ACTS})[el.dataset.l].forEach(x=>el.add(new Option(x,x)))}
+ el.value=S[el.dataset.k]||'';
+ el.addEventListener('input',()=>{S[el.dataset.k]=el.value;save();if(el.dataset.k==='dir')sync()})});
+const FLD=['CRO Name','Staff Assigned','Emp ID','Doc','Codes','Activity type','Building Name','Building Address','Camera Tag','Notes'];
+const IDS=()=>{const a=(S.ids||'').split(',').map(x=>x.trim());while(a.length<10)a.push('');return a.slice(0,10)};
+const idsOk=()=>IDS().every(x=>/^entry\.\d+$/.test(x));
+const idg=$('idg');
+FLD.forEach((n,i)=>{const w=document.createElement('div');w.innerHTML='<label></label><input placeholder="entry.1234567">';w.firstChild.textContent=n;const inp=w.lastChild;inp.value=IDS()[i];
+ inp.oninput=()=>{const a=IDS();a[i]=inp.value.trim();S.ids=a.join(', ');save();out()};idg.appendChild(w)});
+function setIds(a){S.ids=a.join(', ');save();[...idg.querySelectorAll('input')].forEach((e,i)=>e.value=a[i]||'');out()}
+$('bRead').onclick=()=>{
+ const url=$('pre').value;let pairs=[],m;const re=/entry\.(\d+)=([^&#]*)/g;
+ while((m=re.exec(url)))pairs.push(['entry.'+m[1],decodeURIComponent(m[2].replace(/\+/g,' '))]);
+ if(pairs.length<10){const ids=[...new Set(url.match(/entry\.\d+/g)||[])];if(!ids.length){say('No entry IDs found in that link.');return}pairs=ids.map(x=>[x,''])}
+ const seen=new Set(),p=pairs.filter(x=>!seen.has(x[0])&&seen.add(x[0])).slice(0,10);
+ const chk=[v=>CROS.includes(v),v=>/^\d+[A-Za-z]?$/.test(v),v=>EMPS.includes(v),v=>DOCS.includes(v),v=>/^code/i.test(v),v=>ACTS.includes(v),v=>BLDS.includes(v),v=>ADDRS.some(x=>nz(x)===nz(v))];
+ const bad=[];p.forEach((x,i)=>{if(x[1]&&chk[i]&&!chk[i](x[1]))bad.push(FLD[i])});
+ setIds(p.map(x=>x[0]));
+ say(p.length<10?'Only '+p.length+' IDs found – the form has 10 fields.':bad.length?'⚠ IDs saved, but these values look out of place: '+bad.join(', ')+'. Check the IDs below, then use Test fill.':'✓ 10 entry IDs saved and matched to the right fields.')};
+function formUrl(v){const base=S.form.split('?')[0].replace('/formResponse','/viewform');return base+'?usp=pp_url&'+IDS().map((id,i)=>id+'='+encodeURIComponent(v[i]||'')).join('&')}
+$('bTest').onclick=()=>{if(!S.form||!idsOk()){say('Enter the form link and all 10 entry IDs first.');return}
+ window.open(formUrl([S.cro,S.staff,S.emp,S.doc,S.codes,ACTS[0],BLDS[0],ADDRS[0],'TEST-TAG','TEST NOTE @00:00']),'_blank');
+ say('Test form opened. Each field should show: '+[S.cro,S.staff,S.emp,S.doc,S.codes,ACTS[0],BLDS[0],ADDRS[0],'TEST-TAG','TEST NOTE @00:00'].join(' | '))};
+$('pre').addEventListener('input',()=>{if(/entry\.\d+/.test($('pre').value))$('bRead').click()});
+
+/* Helpers */
+const f12u=v=>{if(!v)return'';let[h,m]=v.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(m).padStart(2,'0')+ap};
+const f12=v=>{if(!v)return'';let[h,m]=v.split(':').map(Number);const ap=h>=12?'pm':'am';h=h%12||12;return h+':'+String(m).padStart(2,'0')+ap};
+const nowV=()=>new Intl.DateTimeFormat('en-GB',{timeZone:'America/Regina',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+const curT=()=>f12u($('time').value||nowV());
+const nz=x=>String(x).replace(/[\s\u2060]/g,'').toLowerCase();
+const fx=(v,l)=>l.find(x=>nz(x)===nz(v))||v;
+function lookup(tag){let best=null;const T=tag.toUpperCase();
+ S.dir.split('\n').forEach(l=>{const a=l.split(',').map(x=>x.trim());if(a[0]&&a[0].length>1&&T.startsWith(a[0].toUpperCase())&&(!best||a[0].length>best.p.length))best={p:a[0],b:fx(a[1]||'',BLDS),a:a.slice(2).join(', ')?fx(a.slice(2).join(', '),ADDRS):''}});return best}
+function parseTime(l){const m=l.match(/(\d{1,2}):(\d{2})\s*([AaPp][Mm])?\s*$/);if(!m)return'';let h=+m[1];
+ if(m[3]){const pm=/p/i.test(m[3]);h=h%12+(pm?12:0)}return String(h).padStart(2,'0')+':'+m[2]}
+
+/* Chips / tabs */
+let cat='Resident',note='',rows=[],LAST='',timeLive=true;
+function drawTabs(){
+ const t=$('tabs');t.innerHTML='';
+ Object.keys(CATS).forEach(c=>{const b=document.createElement('button');b.textContent=c;b.className=c===cat?'on':'';
+  b.onclick=()=>{cat=c;rows.forEach(r=>{if(!r.sp)r.act=CATS[c].act});drawTabs();render();out()};t.appendChild(b)});
+ const ch=$('chips');ch.innerHTML='';
+ CATS[cat].notes.forEach(n=>{const b=document.createElement('button');b.className='chip'+(n===note?' on':'');b.textContent=n;
+  b.onclick=()=>{note=n;rows.forEach(r=>{if(!r.sp)r.note=n});drawTabs();render();out();
+   if(rows.length&&$('autoOpen').checked&&idsOk())openForm()};ch.appendChild(b)})}
+
+/* Rows */
+function sync(){
+ const ls=$('tags').value.split('\n').map(x=>x.trim()).filter(Boolean);
+ const tm=ls.length?parseTime(ls[0]):'';if(tm){$('time').value=tm;timeLive=false}else{timeLive=true;$('time').value=nowV()}
+ rows=ls.map(l=>{const tag=l.split(/\s*[•·|]\s*/)[0].trim();
+  let r=rows.find(x=>x.tag===tag&&!x.sp);if(!r)r={tag,bld:'',addr:'',act:CATS[cat].act,note};
+  const d=lookup(tag);if(d){r.bld=d.b;if(d.a)r.addr=d.a}return r}).concat(rows.filter(x=>x.sp));
+ $('prop').textContent=rows.filter(r=>!r.sp).map(r=>r.bld?'Property: '+r.bld:'Property: not found – add the tag prefix in Settings or pick below').join(' · ');
+ render();out()}
+function render(){
+ const tb=$('tb');tb.innerHTML='';
+ rows.forEach((r,i)=>{const tr=document.createElement('tr');
+  const cell=n=>{const td=document.createElement('td');td.appendChild(n);tr.appendChild(td)};
+  const sel=(k,list)=>{const e=document.createElement('select');e.add(new Option('Choose',''));list.forEach(x=>e.add(new Option(x,x)));
+   if(r[k]&&!list.includes(r[k]))e.add(new Option(r[k],r[k]));e.value=r[k];e.onchange=()=>{r[k]=e.value;out()};return e};
+  cell(document.createTextNode(i+1));cell(document.createTextNode(r.tag));
+  cell(r.bld?document.createTextNode(r.bld):sel('bld',BLDS));cell(r.addr?document.createTextNode(r.addr):sel('addr',ADDRS));cell(document.createTextNode(r.act));
+  const n=document.createElement('span');n.className='nc';n.textContent=r.note?r.note+' @'+curT():'';cell(n);tb.appendChild(tr)})}
+function out(nc){
+ const t=curT();LAST=t;
+ $('log').value=rows.map(r=>[r.tag,r.bld,r.addr,r.note].filter(Boolean).join('-')+(r.note?' @'+t:'')).join('\n');
+ document.querySelectorAll('#tb .nc').forEach((e,i)=>{const r=rows[i];e.textContent=r&&r.note?r.note+' @'+t:''});
+ fpDraw(t);
+ if(!nc&&$('auto').checked&&$('log').value)copy(true)}
+async function copy(silent){const t=$('log').value;if(!t){say('Nothing to copy.');return}
+ let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+ if(!ok){try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();ok=document.execCommand('copy');a.remove()}catch(e){}}
+ say(ok?'✓ Copied':(silent?'Auto-copy blocked – tap Copy.':'Copy blocked – select and copy manually.'))}
+
+/* Form */
+function formVals(r,t){return [S.cro,S.staff,S.emp,S.doc,S.codes,r.act,r.bld,r.addr,r.tag,r.note?r.note+' @'+t:t]}
+function fpDraw(t){const r=rows[0],bx=$('fpb');bx.innerHTML='';if(!r){bx.textContent='Paste a tag and pick a note.';return}
+ const v=formVals(r,t),ids=IDS(),tb=document.createElement('table');tb.style.minWidth='0';
+ FLD.forEach((n,i)=>{const tr=tb.insertRow();[n,v[i]||'(empty)',ids[i]||'no ID'].forEach(x=>{tr.insertCell().textContent=x})});bx.appendChild(tb)}
+function openForm(r){
+ if(!S.form){say('Add the form link in Settings first.');return}
+ r=r||rows[0];if(!r){say('Paste a camera tag first.');return}
+ if(!idsOk()){const l=$('log').value;if(l)navigator.clipboard.writeText(l).catch(()=>{});window.open(S.form.split('?')[0],'_blank');$('sd').open=true;
+  say('Form opened without auto-fill. One-time setup: paste your pre-filled link in Settings so every field fills automatically.');return}
+ if(!r.bld||!r.addr){say('Building name or address does not match the form list – pick them in the table.');return}
+ if(!r.tag||!r.note){say('Camera Tag or Notes is empty – pick a note first.');return}
+ window.open(formUrl(formVals(r,LAST||curT())),'_blank');bump(r.act);
+ say(S.emp?'Form opened with all fields filled.':'Form opened – Emp ID is not set, pick it in Settings.')}
+$('bForm').onclick=()=>{out();openForm()};
+
+/* Buttons */
+$('tags').addEventListener('input',sync);
+$('time').addEventListener('input',()=>{timeLive=false;out()});
+$('bNow').onclick=()=>{timeLive=true;$('time').value=nowV();out()};
+$('bCopy').onclick=()=>copy(false);
+$('bClear').onclick=()=>{$('tags').value='';timeLive=true;$('time').value=nowV();rows=[];note='';$('prop').textContent='';drawTabs();render();$('log').value='';say('Cleared.')};
+$('bTheme').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+ r.dataset.theme=dark?'light':'dark';$('bTheme').textContent=dark?'☾ Dark':'☾ Light'};
+$('bReq').onclick=()=>{$('ov').classList.remove('hide');$('req').focus()};
+$('reqNo').onclick=()=>$('ov').classList.add('hide');
+$('reqOk').onclick=()=>{const t=$('req').value.trim();if(!t)return;
+ rows.push({tag:'Special log',bld:'',addr:'',act:CATS[cat].act,note:t,sp:true});$('req').value='';$('ov').classList.add('hide');render();out()};
+
+/* Mini Mario */
+(()=>{const cv=$('gc'),c=cv.getContext('2d'),W=880,H=270,G=238,LEN=3000;
+ let on=false,snd=false,keys={},cam,score,coins,time,tt,P,gs,cn,raf,ac;
+ const pipes=[{x:640,h:46},{x:1100,h:62},{x:1700,h:46},{x:2300,h:78}];
+ function reset(){score=0;coins=0;time=400;tt=0;cam=0;P={x:60,y:G-18,vx:0,vy:0,g:true,f:1};
+  gs=[820,1300,1500,1950,2150,2600].map(x=>({x,y:G-16,d:-1,a:1}));cn=[430,470,900,950,1400,1850,2000,2450].map((x,i)=>({x,y:150+(i%3)*20,a:1}))}
+ function beep(f,d){if(!snd)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+ const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+ const pb=p=>({x:p.x,y:G-p.h,w:44,h:p.h});
+ function step(){
+  const sp=keys.Shift?3.4:2.1,l=keys.ArrowLeft||keys.a||keys.A,r=keys.ArrowRight||keys.d||keys.D;
+  P.vx=l?-sp:r?sp:0;if(P.vx)P.f=P.vx>0?1:-1;
+  if((keys[' ']||keys.ArrowUp||keys.w||keys.W)&&P.g){P.vy=-8.8;P.g=false;beep(520,.12)}
+  P.vy+=.46;P.x=Math.max(0,Math.min(LEN,P.x+P.vx));
+  pipes.forEach(p=>{const b=pb(p);if(hit({x:P.x,y:P.y,w:16,h:18},b)){if(P.vx>0)P.x=b.x-16;else if(P.vx<0)P.x=b.x+44}});
+  P.y+=P.vy;P.g=false;if(P.y+18>=G){P.y=G-18;P.vy=0;P.g=true}
+  pipes.forEach(p=>{const b=pb(p);if(hit({x:P.x,y:P.y,w:16,h:18},b)){if(P.vy>0){P.y=b.y-18;P.g=true}else P.y=b.y+b.h;P.vy=0}});
+  const q={x:P.x,y:P.y,w:16,h:18};let dead=false;
+  gs.forEach(e=>{if(!e.a)return;e.x+=e.d*.6;pipes.forEach(p=>{if(e.x+16>p.x&&e.x<p.x+44){e.d*=-1;e.x+=e.d*2}});
+   if(hit(q,{x:e.x,y:e.y,w:16,h:16})){if(P.vy>0&&P.y+18-e.y<12){e.a=0;P.vy=-6;score+=100;beep(300,.1)}else dead=true}});
+  cn.forEach(k=>{if(k.a&&hit(q,{x:k.x,y:k.y,w:10,h:14})){k.a=0;coins++;score+=200;beep(900,.08)}});
+  if(dead){beep(120,.3);reset();return}
+  cam=Math.max(0,Math.min(LEN-W+60,P.x-W/3));
+  if(++tt%60===0&&--time<=0)reset()}
+ function ell(x,y,rx,ry,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()}
+ function draw(){
+  c.fillStyle='#5c94fc';c.fillRect(0,0,W,H);
+  [[100,60],[520,80],[900,45],[1400,70],[1900,50],[2400,70],[2800,55]].forEach(([x,y])=>{const X=((x-cam*.5)%1300+1300)%1300-120;c.fillStyle='#fff';c.fillRect(X+12,y,50,16);c.fillRect(X,y+8,74,10);c.fillRect(X+22,y-10,30,14)});
+  [[-20,140,60],[330,100,40],[880,150,62],[1500,110,45],[2000,150,60],[2600,100,40]].forEach(([x,w,h])=>{const X=x-cam;ell(X+w/2,G,w/2,h,'#00a800');c.fillStyle='#003800';c.fillRect(X+w/2-14,G-h*.55,4,14);c.fillRect(X+w/2+4,G-h*.55,4,14)});
+  c.fillStyle='#c84c0c';c.fillRect(0,G,W,H-G);c.fillStyle='#000';c.fillRect(0,G,W,1);c.fillRect(0,G+16,W,1);
+  for(let x=-(cam%32);x<W;x+=32){c.fillRect(x,G,1,16);c.fillRect(x+16,G+16,1,H-G-16)}
+  pipes.forEach(p=>{const X=p.x-cam,t=G-p.h;c.fillStyle='#003800';c.fillRect(X-3,t,50,p.h);c.fillRect(X-5,t,54,16);c.fillStyle='#00a800';c.fillRect(X,t+16,44,p.h-16);c.fillRect(X-2,t+1,48,14);c.fillStyle='#80e060';c.fillRect(X+5,t+17,5,p.h-17);c.fillRect(X+2,t+2,6,12)});
+  cn.forEach(k=>{if(k.a){c.fillStyle='#fcc800';c.fillRect(k.x-cam,k.y,10,14);c.fillStyle='#a06000';c.fillRect(k.x-cam+3,k.y+3,4,8)}});
+  gs.forEach(e=>{if(!e.a)return;const X=e.x-cam;c.fillStyle='#a0522d';c.fillRect(X,e.y,16,11);c.fillRect(X+2,e.y-2,12,3);c.fillStyle='#000';c.fillRect(X+1,e.y+11,5,5);c.fillRect(X+10,e.y+11,5,5);c.fillStyle='#fff';c.fillRect(X+3,e.y+3,3,3);c.fillRect(X+10,e.y+3,3,3)});
+  const X=P.x-cam,Y=P.y;c.fillStyle='#e52521';c.fillRect(X+2,Y,12,4);c.fillRect(P.f>0?X+8:X,Y+3,8,2);c.fillStyle='#ffb27d';c.fillRect(X+3,Y+4,10,5);c.fillStyle='#2038ec';c.fillRect(X+2,Y+9,12,6);c.fillStyle='#e52521';c.fillRect(X+1,Y+9,3,4);c.fillRect(X+12,Y+9,3,4);c.fillStyle='#6b3a10';c.fillRect(X+1,Y+15,6,3);c.fillRect(X+9,Y+15,6,3);
+  c.fillStyle='#fff';c.font='bold 15px monospace';c.shadowColor='#000';c.shadowBlur=2;
+  c.fillText('MARIO',55,40);c.fillText(String(score).padStart(6,'0'),55,58);c.fillText('x'+String(coins).padStart(2,'0'),310,58);
+  c.fillText('WORLD',500,40);c.fillText(' 1-1',500,58);c.fillText('TIME',732,40);c.fillText(' '+time,732,58);
+  c.font='bold 11px monospace';c.fillText('SOUND '+(snd?'ON':'OFF')+' (M)',W-110,H-10);c.shadowBlur=0;
+  c.fillStyle='#fcc800';c.fillRect(290,46,10,14)}
+ function loop(){if(!on)return;step();draw();raf=requestAnimationFrame(loop)}
+ addEventListener('keydown',e=>{if(!on||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if([' ','ArrowUp','ArrowLeft','ArrowRight','ArrowDown'].includes(e.key))e.preventDefault();
+  if(e.key==='m'||e.key==='M'){snd=!snd;return}keys[e.key]=1});
+ addEventListener('keyup',e=>{delete keys[e.key];delete keys[e.key.toLowerCase()];delete keys[e.key.toUpperCase()]});
+ addEventListener('blur',()=>{keys={}});
+ $('bMini').onclick=()=>{on=!on;$('game').classList.toggle('hide',!on);$('bMini').textContent=on?'Hide G':'Mini G';cancelAnimationFrame(raf);if(on){reset();loop()}};
+})();
+
+/* Live log counter (per Saskatchewan day) */
+const CK='cctvtool:count';
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Regina'}).format(new Date());
+function cLoad(){let c;try{c=JSON.parse(localStorage.getItem(CK))}catch(e){}
+ return c&&c.d===today()?c:{d:today(),n:0,R:0,S:0,O:0}}
+function cDraw(){const c=cLoad();$('cnt').textContent=c.n;$('cnb').textContent=c.n?'(R '+c.R+' · S '+c.S+' · O '+c.O+')':''}
+function bump(act){const c=cLoad();c.n++;c[act===ACTS[0]?'R':act===ACTS[2]?'S':'O']++;try{localStorage.setItem(CK,JSON.stringify(c))}catch(e){}cDraw()}
+let rArm=0;
+$('cntR').onclick=e=>{e.preventDefault();if(!rArm){rArm=1;$('cntR').textContent='tap again to reset';setTimeout(()=>{rArm=0;$('cntR').textContent='reset'},3000);return}
+ rArm=0;try{localStorage.removeItem(CK)}catch(x){}$('cntR').textContent='reset';cDraw()};
+function tick(){cDraw();if(!timeLive)return;const v=nowV();if($('time').value!==v){$('time').value=v;if(rows.length)out(true)}}
+cDraw();$('time').value=nowV();setInterval(tick,1000);document.addEventListener('visibilitychange',tick);
+lockUI();drawTabs();
+</script>
+</body>
+</html>
